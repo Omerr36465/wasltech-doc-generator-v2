@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotation - WaslTech</title>
+    <style>
+        @page { size: A4; margin: 8mm 15mm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0;
+            color: #333; line-height: 1.4;
+            background-color: white;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .logo { width: 160px; height: auto; }
+        .quote-info { text-align: right; }
+        .quote-info h1 {
+            color: #007A93; margin: 0;
+            font-size: 36px; font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .quote-info p { margin: 4px 0; font-size: 14px; color: #666; }
+
+        .prepared-section {
+            display: flex; justify-content: space-between;
+            margin-bottom: 15px; gap: 15px;
+        }
+        .prepared-box {
+            flex: 1; border: 1px solid #E0E0E0;
+            border-radius: 12px; padding: 12px;
+            background-color: #fcfcfc;
+        }
+        .prepared-box h3 {
+            color: #007A93; margin-top: 0; margin-bottom: 15px;
+            border-bottom: 2px solid #007A93;
+            display: inline-block; padding-bottom: 4px;
+            font-size: 15px; text-transform: uppercase; font-weight: 700;
+        }
+        .prepared-box p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+
+        table {
+            width: 100%; border-collapse: collapse;
+            margin-bottom: 15px; border-radius: 12px; overflow: hidden;
+        }
+        th {
+            background-color: #007A93; color: white;
+            text-align: left; padding: 15px 20px;
+            font-size: 14px; text-transform: uppercase; font-weight: 600;
+        }
+        td {
+            padding: 10px 20px; border-bottom: 1px solid #f0f0f0;
+            font-size: 12.5px; color: #444;
+        }
+        .col-num { width: 8%; text-align: center; color: #999; font-weight: bold; }
+        .col-desc { width: 92%; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .summary-section {
+            display: flex; justify-content: space-between;
+            align-items: stretch; margin-bottom: 15px; gap: 15px;
+        }
+        .terms {
+            flex: 1.5; background-color: #f8fbfc;
+            padding: 20px; border-radius: 12px;
+            border-left: 6px solid #007A93;
+        }
+        .terms h4 {
+            margin-top: 0; margin-bottom: 15px;
+            font-size: 16px; color: #007A93; font-weight: 700;
+        }
+        .terms ul { margin: 0; padding-left: 20px; font-size: 13.5px; color: #555; }
+        .terms li { margin-bottom: 8px; }
+
+        .total-card {
+            flex: 1;
+            background: linear-gradient(135deg, #007A93 0%, #005f73 100%);
+            color: white; padding: 15px; border-radius: 12px;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+        }
+        .total-label {
+            font-size: 14px; text-transform: uppercase;
+            letter-spacing: 2px; margin-bottom: 10px; opacity: 0.9;
+        }
+        .total-amount { font-size: 32px; font-weight: 800; }
+        .currency { font-size: 16px; font-weight: 400; margin-right: 5px; }
+
+        .thank-you {
+            text-align: center; margin-top: 20px;
+            font-size: 13px; color: #777; font-style: italic;
+        }
+        .bottom-footer {
+            position: fixed; bottom: 15mm; left: 15mm; right: 15mm;
+            display: flex; justify-content: space-between;
+            font-size: 11px; color: #aaa;
+            border-top: 1px solid #eee; padding-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="/logo" alt="WaslTech Logo" class="logo">
+        <div class="quote-info">
+            <h1>QUOTATION</h1>
+            <p><strong>Quote No:</strong> {{DOC_NO}}</p>
+            <p><strong>Date:</strong> {{DOC_DATE}}</p>
+            <p><strong>Validity:</strong> {{VALIDITY}}</p>
+        </div>
+    </div>
+
+    <div class="prepared-section">
+        <div class="prepared-box">
+            <h3>Prepared By</h3>
+            <p><strong>{{COMPANY_NAME}}</strong></p>
+            <p>{{COMPANY_ADDRESS}}</p>
+            <p>{{COMPANY_CITY}}</p>
+            <p>National Number: {{COMPANY_NATIONAL}}</p>
+            <p>WhatsApp: {{COMPANY_PHONE}}</p>
+            <p>Email: {{COMPANY_EMAIL}} | Web: {{COMPANY_WEB}}</p>
+        </div>
+        <div class="prepared-box">
+            <h3>Prepared For</h3>
+            <p><strong>{{CLIENT_NAME}}</strong></p>
+            <p>National Number: {{CLIENT_NATIONAL}}</p>
+            <p>{{CLIENT_COUNTRY}}</p>
+            <p>Phone: {{CLIENT_PHONE}}</p>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="col-num">#</th>
+                <th class="col-desc">Service Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ITEMS}}
+        </tbody>
+    </table>
+
+    <div class="summary-section">
+        <div class="terms">
+            <h4>Terms & Conditions</h4>
+            <ul>
+                {{TERMS}}
+            </ul>
+        </div>
+        <div class="total-card">
+            <div class="total-label">Total Investment</div>
+            <div class="total-amount"><span class="currency">{{CURRENCY}}</span> {{TOTAL}}</div>
+        </div>
+    </div>
+
+    <div class="thank-you">
+        Thank you for choosing {{FOOTER_TEXT}}. We look forward to a successful partnership.
+    </div>
+
+    <div class="bottom-footer">
+        <span>{{FOOTER_TEXT}} • Professional Quotation</span>
+        <span>Page 1 of 1</span>
+    </div>
+</body>
+</html>

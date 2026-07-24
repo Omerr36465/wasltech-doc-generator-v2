@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - WaslTech</title>
+    <style>
+        @page { size: A4; margin: 8mm 15mm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0;
+            color: #333; line-height: 1.4;
+            background-color: white;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 15px;
+            padding-bottom: 10px; border-bottom: 1px solid #eee;
+        }
+        .logo { width: 160px; height: auto; }
+        .invoice-info { text-align: right; }
+        .invoice-info h1 {
+            color: #007A93; margin: 0;
+            font-size: 36px; font-weight: 800; letter-spacing: 1px;
+        }
+        .invoice-info p { margin: 4px 0; font-size: 14px; color: #666; }
+        .invoice-info .badge {
+            display: inline-block; background: #007A93;
+            color: white; padding: 4px 12px; border-radius: 20px;
+            font-size: 12px; font-weight: 600; margin-top: 6px;
+        }
+
+        .prepared-section {
+            display: flex; justify-content: space-between;
+            margin-bottom: 15px; gap: 15px;
+        }
+        .prepared-box {
+            flex: 1; border: 1px solid #E0E0E0;
+            border-radius: 12px; padding: 12px;
+            background-color: #fcfcfc;
+        }
+        .prepared-box h3 {
+            color: #007A93; margin-top: 0; margin-bottom: 15px;
+            border-bottom: 2px solid #007A93;
+            display: inline-block; padding-bottom: 4px;
+            font-size: 15px; text-transform: uppercase; font-weight: 700;
+        }
+        .prepared-box p { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+
+        table {
+            width: 100%; border-collapse: collapse;
+            margin-bottom: 15px; border-radius: 12px; overflow: hidden;
+        }
+        th {
+            background-color: #007A93; color: white;
+            text-align: left; padding: 15px 20px;
+            font-size: 14px; text-transform: uppercase; font-weight: 600;
+        }
+        td {
+            padding: 10px 20px; border-bottom: 1px solid #f0f0f0;
+            font-size: 12.5px; color: #444;
+        }
+        .col-num { width: 6%; text-align: center; color: #999; font-weight: bold; }
+        .col-desc { }
+        .col-qty { width: 10%; text-align: center; }
+        .col-price { width: 15%; text-align: right; }
+        .col-total { width: 15%; text-align: right; font-weight: 600; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .summary-section {
+            display: flex; justify-content: space-between;
+            align-items: stretch; margin-bottom: 15px; gap: 15px;
+        }
+        .terms {
+            flex: 1.5; background-color: #f8fbfc;
+            padding: 20px; border-radius: 12px;
+            border-left: 6px solid #007A93;
+        }
+        .terms h4 {
+            margin-top: 0; margin-bottom: 15px;
+            font-size: 16px; color: #007A93; font-weight: 700;
+        }
+        .terms ul { margin: 0; padding-left: 20px; font-size: 13.5px; color: #555; }
+        .terms li { margin-bottom: 8px; }
+
+        .totals-card {
+            flex: 0.8;
+            background-color: #fcfcfc;
+            border: 1px solid #E0E0E0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .totals-row {
+            display: flex; justify-content: space-between;
+            padding: 10px 0;
+            font-size: 14px;
+        }
+        .totals-row:not(:last-child) { border-bottom: 1px solid #f0f0f0; }
+        .totals-row .label { color: #666; }
+        .totals-row .value { font-weight: 600; color: #333; }
+
+        .totals-row.grand-total {
+            margin-top: 10px;
+            background: linear-gradient(135deg, #007A93 0%, #005f73 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 18px;
+        }
+        .totals-row.grand-total .label { color: rgba(255,255,255,0.9); font-weight: 600; }
+        .totals-row.grand-total .value { font-weight: 800; font-size: 22px; }
+
+        .thank-you {
+            text-align: center; margin-top: 20px;
+            font-size: 13px; color: #777; font-style: italic;
+        }
+        .bottom-footer {
+            position: fixed; bottom: 15mm; left: 15mm; right: 15mm;
+            display: flex; justify-content: space-between;
+            font-size: 11px; color: #aaa;
+            border-top: 1px solid #eee; padding-top: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="/logo" alt="WaslTech Logo" class="logo">
+        <div class="invoice-info">
+            <h1>INVOICE</h1>
+            <p><strong>Invoice No:</strong> {{DOC_NO}}</p>
+            <p><strong>Date:</strong> {{DOC_DATE}}</p>
+            <p><strong>Due Date:</strong> {{DUE_DATE}}</p>
+            <div class="badge">Payment Pending</div>
+        </div>
+    </div>
+
+    <div class="prepared-section">
+        <div class="prepared-box">
+            <h3>From</h3>
+            <p><strong>{{COMPANY_NAME}}</strong></p>
+            <p>{{COMPANY_ADDRESS}}</p>
+            <p>{{COMPANY_CITY}}</p>
+            <p>National Number: {{COMPANY_NATIONAL}}</p>
+            <p>WhatsApp: {{COMPANY_PHONE}}</p>
+            <p>Email: {{COMPANY_EMAIL}} | Web: {{COMPANY_WEB}}</p>
+        </div>
+        <div class="prepared-box">
+            <h3>Bill To</h3>
+            <p><strong>{{CLIENT_NAME}}</strong></p>
+            <p>National Number: {{CLIENT_NATIONAL}}</p>
+            <p>{{CLIENT_COUNTRY}}</p>
+            <p>Phone: {{CLIENT_PHONE}}</p>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th class="col-num">#</th>
+                <th class="col-desc">Description</th>
+                <th class="col-qty">Qty</th>
+                <th class="col-price">Unit Price</th>
+                <th class="col-total">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{ITEMS}}
+        </tbody>
+    </table>
+
+    <div class="summary-section">
+        <div class="terms">
+            <h4>Terms & Conditions</h4>
+            <ul>
+                {{TERMS}}
+            </ul>
+        </div>
+        <div class="totals-card">
+            <div class="totals-row">
+                <span class="label">Subtotal</span>
+                <span class="value">{{CURRENCY}} {{SUBTOTAL}}</span>
+            </div>
+            <div class="totals-row">
+                <span class="label">VAT ({{TAX_RATE}}%)</span>
+                <span class="value">{{CURRENCY}} {{TAX_AMOUNT}}</span>
+            </div>
+            <div class="totals-row">
+                <span class="label">Discount</span>
+                <span class="value">- {{CURRENCY}} {{DISCOUNT}}</span>
+            </div>
+            <div class="totals-row grand-total">
+                <span class="label">TOTAL DUE</span>
+                <span class="value">{{CURRENCY}} {{TOTAL}}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="thank-you">
+        Thank you for your business with {{FOOTER_TEXT}}. Payment is due within the specified terms.
+    </div>
+
+    <div class="bottom-footer">
+        <span>{{FOOTER_TEXT}} • Professional Invoice</span>
+        <span>Page 1 of 1</span>
+    </div>
+</body>
+</html>
