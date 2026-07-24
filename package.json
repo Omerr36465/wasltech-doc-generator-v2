@@ -1,17 +1,17 @@
 {
-  "name": "pdf-logo-18924",
+  "name": "wasltech-doc-generator",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "WaslTech quotation and invoice generator",
   "dependencies": {
     "express": "^5.2.1",
-    "playwright": "^1.61.1",
-    "puppeteer": "^25.3.0"
+    "playwright": "^1.61.1"
   }
 }

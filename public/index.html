@@ -547,6 +547,72 @@
             border-top: 1px solid var(--border);
         }
 
+
+        .topbar-actions .btn-ghost {
+            background: rgba(255,255,255,0.72);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .topbar-actions .btn-ghost:hover {
+            background: #fff;
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .saved-docs-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .saved-docs-table th,
+        .saved-docs-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .saved-docs-table th {
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: #fafbfc;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .saved-docs-table tr:hover td {
+            background: #f8fbfd;
+        }
+
+        .saved-docs-empty {
+            padding: 28px 12px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .saved-doc-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .saved-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         /* Animations */
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(10px); }
@@ -656,8 +722,14 @@
         <div class="topbar animate-in">
             <h1>Document <span>Generator</span></h1>
             <div class="topbar-actions">
+                <button class="btn btn-outline btn-ghost" onclick="openSavedDocuments()">
+                    <i class="fas fa-folder-open"></i> Saved Docs
+                </button>
                 <button class="btn btn-outline" onclick="resetForm()">
                     <i class="fas fa-redo"></i> Reset
+                </button>
+                <button class="btn btn-danger" onclick="logout()">
+                    <i class="fas fa-right-from-bracket"></i> Logout
                 </button>
             </div>
         </div>
@@ -714,7 +786,7 @@
                     </div>
                 </div>
 
-                <div class="card">
+                <div class="card" id="companyCard">
                     <div class="card-header">
                         <i class="fas fa-building"></i>
                         <h3>Company Information (From)</h3>
@@ -799,8 +871,8 @@
                         <tr id="items-header-row">
                             <th style="width:50px">#</th>
                             <th>Description</th>
-                            <th class="qty-col" style="display:none">Qty</th>
-                            <th class="price-col" style="display:none">Unit Price</th>
+                            <th class="qty-col">Qty</th>
+                            <th class="price-col">Unit Price</th>
                             <th style="width:44px"></th>
                         </tr>
                     </thead>
@@ -870,6 +942,9 @@
                 <button class="btn btn-outline" onclick="saveToLocal()">
                     <i class="fas fa-save"></i> Save
                 </button>
+                <button class="btn btn-outline" onclick="shareDocument()">
+                    <i class="fas fa-share-nodes"></i> Share
+                </button>
             </div>
             <div class="action-bar-right">
                 <button class="btn btn-success btn-lg" onclick="generatePDF()">
@@ -891,9 +966,28 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-outline" onclick="closePreview()">Close</button>
+                <button class="btn btn-outline" onclick="closePreview(); shareDocument();">
+                    <i class="fas fa-share-nodes"></i> Share
+                </button>
                 <button class="btn btn-success" onclick="closePreview(); generatePDF();">
                     <i class="fas fa-file-pdf"></i> Download PDF
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="savedDocsModal">
+        <div class="modal" style="max-width: 1100px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-folder-open" style="color:var(--primary);margin-right:8px;"></i> Saved Documents</h3>
+                <button class="modal-close" onclick="closeSavedDocuments()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="savedDocsContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeSavedDocuments()">Close</button>
+                <button class="btn btn-primary" onclick="loadSavedDocuments()"><i class="fas fa-rotate"></i> Refresh</button>
             </div>
         </div>
     </div>
@@ -910,6 +1004,7 @@
     <script>
         let currentDocType = 'quotation';
         let itemCounter = 0;
+        let savedDocumentsCache = [];
         const defaultTerms = [
             'Prices are quoted in Saudi Riyals (SAR).',
             'Payment terms: 50% advance, 50% upon deployment.',
@@ -933,6 +1028,7 @@
 
             // Add default terms
             defaultTerms.forEach(term => addTerm(term));
+            calculateTotals();
         });
 
         function generateDocNo() {
@@ -950,37 +1046,44 @@
             document.getElementById('type-' + type).classList.add('active');
 
             const isInvoice = type === 'invoice';
-            document.getElementById('invoice-totals').style.display = isInvoice ? 'block' : 'none';
+            document.getElementById('invoice-totals').style.display = 'block';
             document.getElementById('items-title').textContent = isInvoice ? 'Products / Services' : 'Services / Products';
 
-            // Show/hide qty/price columns
+            // Keep quantity and price visible in both quotations and invoices
             const headerRow = document.getElementById('items-header-row');
-            headerRow.querySelectorAll('.qty-col, .price-col').forEach(el => el.style.display = isInvoice ? '' : 'none');
+            headerRow.querySelectorAll('.qty-col, .price-col').forEach(el => el.style.display = '');
 
-            // Show/hide validity row
-            document.getElementById('validity-row').style.display = isInvoice ? 'none' : '';
-
-            // Update item rows
             document.querySelectorAll('#items-body tr').forEach(row => {
                 const qtyCell = row.querySelector('.qty-cell');
                 const priceCell = row.querySelector('.price-cell');
-                if (qtyCell) qtyCell.style.display = isInvoice ? '' : 'none';
-                if (priceCell) priceCell.style.display = isInvoice ? '' : 'none';
+                if (qtyCell) qtyCell.style.display = '';
+                if (priceCell) priceCell.style.display = '';
             });
 
             document.getElementById('docNo').value = generateDocNo();
-            if (isInvoice) calculateTotals();
+            calculateTotals();
+        }
+
+        function showSection(section) {
+            if (section === 'history') {
+                openSavedDocuments();
+                return;
+            }
+            if (section === 'company') {
+                document.getElementById('companyCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function addItem(desc = '') {
             itemCounter++;
-            const isInvoice = currentDocType === 'invoice';
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="num-col">${String(itemCounter).padStart(2, '0')}</td>
                 <td><input type="text" class="item-desc" value="${desc}" placeholder="Service or product description"></td>
-                <td class="qty-cell" style="${isInvoice ? '' : 'display:none'}"><input type="number" class="item-qty" value="1" min="1" onchange="calculateTotals()"></td>
-                <td class="price-cell" style="${isInvoice ? '' : 'display:none'}"><input type="number" class="item-price" value="0" min="0" step="0.01" onchange="calculateTotals()"></td>
+                <td class="qty-cell"><input type="number" class="item-qty" value="1" min="1" onchange="calculateTotals()"></td>
+                <td class="price-cell"><input type="number" class="item-price" value="0" min="0" step="0.01" onchange="calculateTotals()"></td>
                 <td class="action-col"><button class="remove-item" onclick="removeItem(this)"><i class="fas fa-trash-alt"></i></button></td>
             `;
             document.getElementById('items-body').appendChild(tr);
@@ -990,7 +1093,7 @@
             const row = btn.closest('tr');
             row.remove();
             renumberItems();
-            if (currentDocType === 'invoice') calculateTotals();
+            calculateTotals();
         }
 
         function renumberItems() {
@@ -1121,11 +1224,56 @@
                 a.href = url;
                 a.download = `${currentDocType}-${data.docNo}.pdf`;
                 a.click();
-                URL.revokeObjectURL(url);
+                setTimeout(() => URL.revokeObjectURL(url), 1500);
 
                 showToast('PDF downloaded successfully!');
             } catch (err) {
                 showToast('Error generating PDF: ' + err.message, true);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function shareDocument() {
+            const data = collectData();
+            if (!data.docNo || !data.clientName) {
+                showToast('Please fill in document number and client name', true);
+                return;
+            }
+
+            showLoading();
+            try {
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) throw new Error('Failed to generate PDF');
+
+                const blob = await res.blob();
+                const file = new File([blob], `${currentDocType}-${data.docNo}.pdf`, { type: 'application/pdf' });
+                const sharePayload = {
+                    title: `${currentDocType === 'invoice' ? 'Invoice' : 'Quotation'} ${data.docNo}`,
+                    text: `Please find attached ${currentDocType === 'invoice' ? 'invoice' : 'quotation'} ${data.docNo} from WaslTech.`,
+                    files: [file]
+                };
+
+                if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+                    await navigator.share(sharePayload);
+                    showToast('Share sheet opened successfully!');
+                    return;
+                }
+
+                const textFallback = `${sharePayload.title}\n${sharePayload.text}`;
+                if (navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(textFallback);
+                    showToast('Share supported partially. Text copied to clipboard.');
+                    return;
+                }
+
+                throw new Error('Sharing is not supported on this device/browser');
+            } catch (err) {
+                showToast('Share failed: ' + err.message, true);
             } finally {
                 hideLoading();
             }
@@ -1171,15 +1319,183 @@
             showToast('Form reset successfully');
         }
 
-        function saveToLocal() {
+        async function saveToLocal() {
             const data = collectData();
+            if (!data.docNo || !data.clientName) {
+                showToast('Please fill in document number and client name', true);
+                return;
+            }
+
             const saved = JSON.parse(localStorage.getItem('wasltech_docs') || '[]');
-            data.id = Date.now();
-            data.savedAt = new Date().toISOString();
-            saved.unshift(data);
+            const localRecord = {
+                ...data,
+                id: Date.now(),
+                savedAt: new Date().toISOString(),
+                savedLocally: true
+            };
+            saved.unshift(localRecord);
             if (saved.length > 50) saved.pop();
             localStorage.setItem('wasltech_docs', JSON.stringify(saved));
-            showToast('Document saved to local storage');
+
+            try {
+                const res = await fetch('/api/save-doc', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) throw new Error('Server copy failed');
+                showToast('Document saved locally and on server');
+            } catch (error) {
+                showToast('Saved locally, but server copy failed', true);
+            }
+        }
+
+        function renderSavedDocuments(documents) {
+            savedDocumentsCache = Array.isArray(documents) ? documents : [];
+            const container = document.getElementById('savedDocsContent');
+            if (!savedDocumentsCache.length) {
+                container.innerHTML = '<div class="saved-docs-empty">No saved documents yet.</div>';
+                return;
+            }
+
+            const rows = savedDocumentsCache.map((doc, index) => {
+                const docType = (doc.docType || 'quotation').toUpperCase();
+                const savedAt = doc.savedAt ? new Date(doc.savedAt).toLocaleString() : '—';
+                const client = doc.clientName || '—';
+                const total = typeof doc.total === 'number' ? `SAR ${formatNumber(doc.total)}` : '—';
+                return `
+                    <tr>
+                        <td><span class="saved-chip">${docType}</span></td>
+                        <td><strong>${escapeHtml(doc.docNo || '—')}</strong><br><small>${escapeHtml(client)}</small></td>
+                        <td>${escapeHtml(savedAt)}</td>
+                        <td>${escapeHtml(total)}</td>
+                        <td>
+                            <div class="saved-doc-actions">
+                                <button class="btn btn-outline btn-sm" onclick="loadSavedDocumentByIndex(${index})">Load</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <table class="saved-docs-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Document</th>
+                            <th>Saved</th>
+                            <th>Total</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+
+        function loadSavedDocumentByIndex(index) {
+            const doc = savedDocumentsCache[index];
+            if (!doc) return;
+
+            const toDateValue = (value) => {
+                if (!value) return '';
+                const str = String(value).trim();
+                const iso = str.match(/\d{4}-\d{2}-\d{2}/);
+                if (iso) return iso[0];
+                const dmy = str.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+                if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+                return '';
+            };
+
+            try {
+                document.getElementById('docNo').value = doc.docNo || generateDocNo();
+                const docDateValue = toDateValue(doc.docDate);
+                const dueDateValue = toDateValue(doc.dueDate);
+                if (docDateValue) document.getElementById('docDate').value = docDateValue;
+                if (doc.validity) document.getElementById('validity').value = doc.validity;
+                if (dueDateValue) document.getElementById('dueDate').value = dueDateValue;
+                document.getElementById('companyName').value = doc.companyName || document.getElementById('companyName').value;
+                document.getElementById('companyAddress').value = doc.companyAddress || document.getElementById('companyAddress').value;
+                document.getElementById('companyCity').value = doc.companyCity || document.getElementById('companyCity').value;
+                document.getElementById('companyNational').value = doc.companyNational || document.getElementById('companyNational').value;
+                document.getElementById('companyPhone').value = doc.companyPhone || document.getElementById('companyPhone').value;
+                document.getElementById('companyEmail').value = doc.companyEmail || document.getElementById('companyEmail').value;
+                document.getElementById('companyWeb').value = doc.companyWeb || document.getElementById('companyWeb').value;
+                document.getElementById('clientName').value = doc.clientName || '';
+                document.getElementById('clientNational').value = doc.clientNational || '';
+                document.getElementById('clientCountry').value = doc.clientCountry || '';
+                document.getElementById('clientPhone').value = doc.clientPhone || '';
+                document.getElementById('discount').value = doc.discount ?? 0;
+                document.getElementById('taxRate').value = doc.taxRate ?? 15;
+
+                const body = document.getElementById('items-body');
+                body.innerHTML = '';
+                itemCounter = 0;
+                (doc.items || []).forEach(item => addItem(item.description || ''));
+                document.querySelectorAll('#items-body tr').forEach((row, idx) => {
+                    const item = (doc.items || [])[idx] || {};
+                    row.querySelector('.item-desc').value = item.description || '';
+                    row.querySelector('.item-qty').value = item.qty || 1;
+                    row.querySelector('.item-price').value = item.price || 0;
+                });
+
+                const termsBody = document.getElementById('terms-list');
+                termsBody.innerHTML = '';
+                (doc.terms || []).forEach(term => addTerm(term));
+
+                currentDocType = doc.docType === 'invoice' ? 'invoice' : 'quotation';
+                document.querySelectorAll('.doc-type-card').forEach(c => c.classList.remove('active'));
+                document.getElementById('type-' + currentDocType).classList.add('active');
+                selectDocType(currentDocType);
+                calculateTotals();
+                closeSavedDocuments();
+                showToast('Saved document loaded');
+            } catch (error) {
+                showToast('Failed to load saved document', true);
+            }
+        }
+
+        async function loadSavedDocuments() {
+            const container = document.getElementById('savedDocsContent');
+            container.innerHTML = '<div class="saved-docs-empty">Loading...</div>';
+            document.getElementById('savedDocsModal').classList.add('active');
+
+            const localDocs = JSON.parse(localStorage.getItem('wasltech_docs') || '[]');
+            try {
+                const res = await fetch('/api/documents');
+                if (!res.ok) throw new Error('Failed to fetch saved documents');
+                const data = await res.json();
+                const serverDocs = Array.isArray(data.documents) ? data.documents : [];
+                const merged = [...serverDocs, ...localDocs];
+                const unique = [];
+                const seen = new Set();
+                for (const doc of merged) {
+                    const key = `${doc.docNo || ''}|${doc.savedAt || ''}|${doc.id || ''}`;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    unique.push(doc);
+                }
+                renderSavedDocuments(unique);
+            } catch (error) {
+                renderSavedDocuments(localDocs);
+            }
+        }
+
+        function openSavedDocuments() {
+            loadSavedDocuments();
+        }
+
+        function closeSavedDocuments() {
+            document.getElementById('savedDocsModal').classList.remove('active');
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+            } finally {
+                window.location.href = '/login';
+            }
         }
 
         // Keyboard shortcut
